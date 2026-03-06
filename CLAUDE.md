@@ -145,3 +145,24 @@ Docker compose (`infra/docker-compose-local.yml`) provides:
 - Backend: Jest + Supertest (`@repo/jest-presets/node`)
 - Frontend: Jest (`@repo/jest-presets/browser`)
 - Test database used for integration tests (setup/teardown patterns in API tests)
+
+## Documentation
+
+프로젝트 문서는 `/docs` 디렉토리에 위치한다.
+
+- **`docs/spec.md`** — 세부 기획서 (데이터 모델, API, LLM 아키텍처, 프론트엔드, PWA, 보안, 구현 순서). 모든 구현의 기준이 되는 단일 진실 소스(single source of truth).
+- **`docs/기획서.md`** — 상위 기획서 (기능 개요, 페이지 목록, CBT적 역할, 사용자 흐름). 변경하지 않는 참고 문서.
+
+### 스펙 유지보수 규칙 (필수)
+
+코드 작업 시 아래 항목에 해당하는 변경이 발생하면, **반드시 `docs/spec.md`를 함께 업데이트**한다:
+
+1. **데이터 모델 변경** — 엔티티 추가/수정/삭제, 컬럼 변경, 관계 변경
+2. **API 엔드포인트 변경** — 새 엔드포인트 추가, 기존 엔드포인트 수정/삭제, Request/Response 스키마 변경
+3. **프론트엔드 라우트 변경** — 새 페이지 추가, 라우트 경로 변경
+4. **LLM 아키텍처 변경** — 프로바이더 추가, 시스템 프롬프트 변경, 컨텍스트 관리 방식 변경
+5. **백그라운드 잡 변경** — 새 잡 추가, 기존 잡 수정/삭제, 워커 간 책임 변경
+6. **의존성 변경** — 주요 패키지 추가/제거
+7. **구현 순서 진행** — Phase 내 항목 완료 시 체크박스 업데이트 (`- [ ]` → `- [x]`)
+
+스펙 업데이트 시 해당 섹션만 정확히 수정하고, 변경 사항을 커밋 메시지에 "update spec" 등으로 명시한다.
