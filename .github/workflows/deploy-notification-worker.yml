@@ -1,0 +1,92 @@
+name: Deploy Share-Log Notification Worker
+
+on:
+  workflow_dispatch:
+
+env:
+  REPO_NAME: reframe
+  CONTAINER_NAME: reframe-notification-worker
+  APPS_NAME: notification-worker
+  PORT: 6642
+  NOTIFICATION_WORKER_IMAGE_NAME: ${{ github.repository }}/reframe-notification-worker
+
+jobs:
+  deploy-notification-worker:
+    runs-on: self-hosted
+
+    steps:
+      - name: Set version from git hash
+        id: version
+        run: |
+          echo "version=${GITHUB_SHA::7}" >> $GITHUB_OUTPUT
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build Docker image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ./apps/${{ env.APPS_NAME }}/Dockerfile
+          push: false
+          load: true
+          tags: |
+            ${{ env.NOTIFICATION_WORKER_IMAGE_NAME }}:${{ steps.version.outputs.version }}
+            ${{ env.NOTIFICATION_WORKER_IMAGE_NAME }}:latest
+          cache-from: type=local,src=/tmp/.buildx-cache-worker
+          cache-to: type=local,dest=/tmp/.buildx-cache-worker-new,mode=max
+
+      - name: Rotate buildx cache
+        run: |
+          rm -rf /tmp/.buildx-cache-worker
+          mv /tmp/.buildx-cache-worker-new /tmp/.buildx-cache-worker || true
+
+      - name: Stop existing container (if running)
+        run: |
+          if docker ps -a --format '{{.Names}}' | grep -q "^${{ env.CONTAINER_NAME }}$"; then
+            echo "Stopping and removing existing container: ${{ env.CONTAINER_NAME }}"
+            docker stop ${{ env.CONTAINER_NAME }} || true
+            docker rm ${{ env.CONTAINER_NAME }} || true
+          fi
+
+      - name: Prepare log directory
+        run: |
+          mkdir -p ~/logs
+          chmod 777 ~/logs
+
+      - name: Run container
+        run: |
+          docker run -d \
+            --network=docker_my-app-network \
+            --name ${{ env.CONTAINER_NAME }} \
+            --restart unless-stopped \
+            -p ${{ env.PORT }}:${{ env.PORT }} \
+            -v ~/logs:/app/logs \
+            -v ~/envs/${{ env.REPO_NAME }}/apps/${{ env.APPS_NAME }}/.env.production:/app/.env.production:ro \
+            ${{ env.NOTIFICATION_WORKER_IMAGE_NAME }}:latest
+
+      - name: Cleanup old images
+        run: |
+          # 최신 2개 이미지 유지, 나머지 삭제 (생성 시간 기준)
+          docker images "${{ env.NOTIFICATION_WORKER_IMAGE_NAME }}" --format "{{.ID}} {{.CreatedAt}}" | \
+            sort -k2 -r | \
+            tail -n +3 | \
+            awk '{print $1}' | \
+            xargs -r docker rmi || true
+
+      - name: Verify deployment
+        run: |
+          echo "Waiting for container to be healthy..."
+          sleep 5
+
+          if docker ps --filter "name=${{ env.CONTAINER_NAME }}" --filter "status=running" | grep -q ${{ env.CONTAINER_NAME }}; then
+            echo "✅ Container ${{ env.CONTAINER_NAME }} is running successfully!"
+            docker logs --tail 20 ${{ env.CONTAINER_NAME }}
+          else
+            echo "❌ Container failed to start"
+            docker logs notification-worker
+            exit 1
+          fi

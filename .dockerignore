@@ -1,0 +1,47 @@
+# Dependencies
+node_modules
+**/node_modules
+
+# Build outputs (will be rebuilt in Docker)
+**/dist
+**/.turbo
+
+# Git
+.git
+.gitignore
+
+# IDE
+.vscode
+.idea
+*.swp
+*.swo
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Test
+**/coverage
+**/__tests__
+*.test.ts
+*.test.tsx
+*.spec.ts
+*.spec.tsx
+jest.config.*
+jest.e2e.config.*
+
+# Local env files
+.env
+.env.*
+!.env.example
+
+# Docker
+**/Dockerfile
+docker-compose*.yml
+
+# Misc
+*.md
+!README.md
+.changeset
+.npmrc

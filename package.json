@@ -1,0 +1,39 @@
+{
+  "private": true,
+  "scripts": {
+    "build": "turbo run build",
+    "clean": "turbo run clean",
+    "dev": "APPLICATION_LOG_DIR=$(pwd)/logs turbo run dev",
+    "start": "turbo run start",
+    "format": "prettier --write \"**/*.{ts,tsx,md}\"",
+    "lint": "turbo run lint",
+    "test": "turbo run test",
+    "clear": "find . -name 'node_modules' -type d -prune -exec rm -rf '{}' +",
+    "typecheck": "turbo run typecheck",
+    "turbo": "turbo",
+    "sync-env": "bash scripts/sync-env.sh",
+    "setup-project": "node scripts/setup-project.js",
+    "sync-compose": "bash infra/sync-compose.sh"
+  },
+  "devDependencies": {
+    "@swc/core": "^1.11.4",
+    "@typescript-eslint/eslint-plugin": "^8.0.0",
+    "@typescript-eslint/parser": "^8.0.0",
+    "eslint": "^8.57.1",
+    "eslint-config-prettier": "^9.1.0",
+    "eslint-plugin-jsx-a11y": "^6.8.0",
+    "eslint-plugin-only-warn": "^1.1.0",
+    "eslint-plugin-react": "^7.33.0",
+    "eslint-plugin-react-hooks": "^4.6.0",
+    "prettier": "^3.2.5",
+    "turbo": "^2.5.0"
+  },
+  "packageManager": "pnpm@10.7.0",
+  "engines": {
+    "node": ">=18"
+  },
+  "name": "reframe",
+  "dependencies": {
+    "@changesets/cli": "^2.27.11"
+  }
+}
